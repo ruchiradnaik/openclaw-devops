@@ -1,0 +1,40 @@
+name: OpenClaw Deploy Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_uri:
+        description: 'Docker image URI to deploy'
+        required: true
+      job_id:
+        description: 'OpenClaw job ID'
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: openclaw-app
+          region: asia-south1
+          image: ${{ github.event.inputs.image_uri }}
+
+      - name: Print deployed URL
+        run: |
+          echo "Job ID: ${{ github.event.inputs.job_id }}"
+          echo "Image: ${{ github.event.inputs.image_uri }}"
+          echo "Deploy complete"
